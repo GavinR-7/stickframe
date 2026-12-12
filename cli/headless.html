@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Stickframe headless</title></head>
+<body>
+<canvas id="out"></canvas>
+<script src="/vendor/holistic/holistic.js"></script>
+<script src="/render.js"></script>
+<script>
+  const canvas = document.getElementById("out"), ctx = canvas.getContext("2d");
+  const state = {}; let pending = null, holistic = null;
+  window.sfInit = async (opts) => {
+    holistic = new Holistic({ locateFile: (f) => "/vendor/holistic/" + f });
+    holistic.setOptions({ modelComplexity: opts.complexity ?? 1, smoothLandmarks: true, enableSegmentation: false,
+      refineFaceLandmarks: true, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
+    holistic.onResults((r) => pending && pending(r));
+    await holistic.initialize();
+    return true;
+  };
+  window.sfFrame = async (dataUrl, t, opts) => {
+    const img = new Image(); img.src = dataUrl; await img.decode();
+    if (canvas.width !== img.width) { canvas.width = img.width; canvas.height = img.height; }
+    const results = await new Promise((res) => { pending = res; holistic.send({ image: img }); });
+    const found = Stickframe.draw(ctx, results, opts, state, img);
+    return { png: canvas.toDataURL(opts.background === "transparent" ? "image/png" : "image/jpeg", 0.95), found, rec: Stickframe.record(results, t) };
+  };
+</script>
+</body></html>

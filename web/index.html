@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stickframe</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%230b0d10%27/%3E%3Ccircle cx=%2716%27 cy=%278%27 r=%273.5%27 fill=%27none%27 stroke=%27%23b6ff4a%27 stroke-width=%272%27/%3E%3Cpath d=%27M16 12v9M8 15h16M16 21l-5 7M16 21l5 7%27 stroke=%27%23b6ff4a%27 stroke-width=%272%27 stroke-linecap=%27round%27 fill=%27none%27/%3E%3C/svg%3E">
+<style>
+  :root { --bg:#0b0d10; --panel:#14181d; --line:#252b33; --text:#e9edf2; --dim:#8a94a3; --accent:#b6ff4a; --hot:#ff5a5a; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; align-items:center; gap:14px; padding:14px 20px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:17px; margin:0; letter-spacing:.02em; }
+  header p { margin:0; color:var(--dim); }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 320px; gap:16px; padding:16px 20px; max-width:1500px; margin:0 auto; }
+  @media (max-width:900px){ main{ grid-template-columns:1fr; } }
+  .stage { position:relative; background:#000; border:1px solid var(--line); border-radius:12px; min-height:420px; display:grid; place-items:center; overflow:hidden; }
+  .stage canvas { max-width:100%; max-height:78vh; display:block; }
+  .stage video.pip { position:absolute; right:12px; bottom:12px; width:18%; max-width:150px; border-radius:8px; border:1px solid var(--line); background:#000; }
+  .stage video.hidden { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+  .empty { text-align:center; color:var(--dim); padding:40px; }
+  .empty b { color:var(--text); font-size:16px; display:block; margin-bottom:6px; }
+  .drop { outline:2px dashed var(--accent); outline-offset:-10px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px; }
+  .chips { display:flex; gap:6px; margin-left:auto; flex-wrap:wrap; }
+  .chip { padding:3px 9px; border-radius:99px; border:1px solid var(--line); color:var(--dim); font-size:12px; }
+  .chip.on { color:#0b0d10; background:var(--accent); border-color:var(--accent); }
+  button, .btn { font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 13px; cursor:pointer; }
+  button:hover, .btn:hover { border-color:#3a4350; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.primary { background:var(--accent); color:#0b0d10; border-color:var(--accent); font-weight:600; }
+  button.rec.on { background:var(--hot); border-color:var(--hot); color:#fff; }
+  aside { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; align-self:start; }
+  aside h2 { font-size:12px; text-transform:uppercase; letter-spacing:.09em; color:var(--dim); margin:16px 0 8px; }
+  aside h2:first-child { margin-top:0; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; }
+  select, input[type=color] { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:7px; padding:5px 7px; }
+  input[type=range] { width:140px; accent-color:var(--accent); }
+  input[type=checkbox] { accent-color:var(--accent); width:16px; height:16px; }
+  .caption { margin-top:12px; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--dim); }
+  .caption b { color:var(--text); font-weight:500; }
+  .note { color:var(--dim); font-size:12px; margin:6px 0 0; }
+  progress { width:100%; height:6px; accent-color:var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stickframe</h1>
+  <p>Turn a person on camera or in a video into a moving line figure. Everything runs in this browser; nothing is uploaded.</p>
+</header>
+<main>
+  <section>
+    <div class="stage" id="stage">
+      <div class="empty" id="empty"><b>Start the camera or drop a video here</b>Body, hands, feet and face are tracked and redrawn as dots and lines.</div>
+      <canvas id="view" hidden></canvas>
+      <video id="src" class="hidden" playsinline></video>
+    </div>
+    <div class="bar">
+      <button class="primary" id="camBtn">Start camera</button>
+      <label class="btn">Open video<input type="file" id="file" accept="video/*" hidden></label>
+      <button id="playBtn" disabled>Pause</button>
+      <button id="recBtn" class="rec" disabled>Record</button>
+      <button id="convertBtn" disabled title="Plays the whole video once and saves the skeleton version">Convert whole video</button>
+      <button id="snapBtn" disabled>Save image</button>
+      <div class="chips"><span class="chip" id="cBody">body</span><span class="chip" id="cHands">hands</span><span class="chip" id="cFace">face</span><span class="chip" id="cFps">0 fps</span></div>
+    </div>
+    <progress id="prog" value="0" max="1" hidden></progress>
+    <div class="caption" id="caption">Live captions appear here when Transcript is on.</div>
+  </section>
+
+  <aside>
+    <h2>Look</h2>
+    <label class="row">Style <select id="style"></select></label>
+    <label class="row">Background <select id="background">
+      <option value="black">Black</option><option value="white">White</option><option value="green">Green screen</option>
+      <option value="blue">Blue screen</option><option value="custom">Custom color</option></select></label>
+    <label class="row" id="bgColorRow" hidden>Color <input type="color" id="bgColor" value="#101820"></label>
+    <label class="row">Draw over the original <input type="checkbox" id="showSource"></label>
+    <label class="row">Line width <input type="range" id="lineWidth" min="1" max="12" step="0.5" value="4"></label>
+    <label class="row">Dot size <input type="range" id="dotSize" min="0" max="12" step="0.5" value="5"></label>
+    <label class="row">Motion trails <input type="range" id="trails" min="0" max="0.92" step="0.02" value="0"></label>
+
+    <h2>Tracking</h2>
+    <label class="row">Hands <input type="checkbox" id="hands" checked></label>
+    <label class="row">Face outline <input type="checkbox" id="face" checked></label>
+    <label class="row">Mirror <input type="checkbox" id="mirror"></label>
+    <label class="row">Show original in corner <input type="checkbox" id="pip"></label>
+    <label class="row">Extra smoothing <input type="range" id="smoothing" min="0" max="0.85" step="0.05" value="0"></label>
+    <label class="row">Accuracy <select id="complexity"><option value="0">Fast</option><option value="1" selected>Balanced</option><option value="2">Most accurate</option></select></label>
+
+    <h2>Sound and words</h2>
+    <label class="row">Record microphone <input type="checkbox" id="mic" checked></label>
+    <label class="row">Transcript (live mic) <input type="checkbox" id="stt"></label>
+    <p class="note" id="sttNote">Uses the browser's speech recognition, which works in Chrome and Edge and sends audio to the browser vendor.</p>
+
+    <h2>Export</h2>
+    <div class="bar" style="margin-top:0">
+      <button id="jsonBtn" disabled>Keypoints JSON</button>
+      <button id="srtBtn" disabled>Captions .srt</button>
+    </div>
+    <p class="note" id="status">Loading the tracking model…</p>
+  </aside>
+</main>
+<script src="vendor/holistic/holistic.js"></script>
+<script src="render.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "name": "stickframe",
+  "version": "0.1.0",
+  "description": "Turn a person on camera or in a video into a moving line figure: live in the browser, or frame-exact from the command line.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "stickframe": "cli/stickframe.mjs" },
+  "scripts": {
+    "vendor": "bash scripts/fetch-vendor.sh",
+    "start": "node scripts/serve.mjs",
+    "test": "node test/ui.test.mjs"
+  },
+  "dependencies": { "puppeteer-core": "^26.1.0" }
+}
