@@ -4,7 +4,7 @@ import { createServer } from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { join, extname, dirname, resolve, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
-const root = resolve(dirname(fileURLToPath(import.meta.url)), "../web");
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../docs");
 const port = Number(process.argv[2] || process.env.PORT || 7790);
 const types = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".wasm": "application/wasm", ".css": "text/css", ".json": "application/json" };
 createServer((req, res) => {

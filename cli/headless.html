@@ -22,5 +22,12 @@
     const found = Stickframe.draw(ctx, results, opts, state, img);
     return { png: canvas.toDataURL(opts.background === "transparent" ? "image/png" : "image/jpeg", 0.95), found, rec: Stickframe.record(results, t) };
   };
+  /* Render straight from saved motion: no tracking, so it is fast. */
+  window.sfMeta = () => ({ faceIds: Stickframe.getFaceIds(), format: Stickframe.FORMAT });
+  window.sfRender = (rec, ids, w, h, opts) => {
+    if (canvas.width !== w) { canvas.width = w; canvas.height = h; }
+    const found = Stickframe.draw(ctx, Stickframe.fromRecord(rec, ids), opts, state, null);
+    return { png: canvas.toDataURL(opts.background === "transparent" ? "image/png" : "image/jpeg", 0.95), found };
+  };
 </script>
 </body></html>

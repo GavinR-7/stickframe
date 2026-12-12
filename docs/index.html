@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stickframe: turn any video of a person into a skeleton or a character</title>
+<meta name="description" content="Free, open source, runs in your browser. Upload a video or use your camera and get a moving skeleton, then wrap a cartoon character around it.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%230b0d10%27/%3E%3Ccircle cx=%2716%27 cy=%278%27 r=%273.5%27 fill=%27none%27 stroke=%27%23b6ff4a%27 stroke-width=%272%27/%3E%3Cpath d=%27M16 12v9M8 15h16M16 21l-5 7M16 21l5 7%27 stroke=%27%23b6ff4a%27 stroke-width=%272%27 stroke-linecap=%27round%27 fill=%27none%27/%3E%3C/svg%3E">
+<style>
+  :root { --bg:#0b0d10; --panel:#14181d; --line:#252b33; --text:#e9edf2; --dim:#8a94a3; --accent:#b6ff4a; --hot:#ff5a5a; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  a { color:var(--accent); }
+  header { display:flex; align-items:center; gap:14px; padding:14px 20px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; letter-spacing:.02em; }
+  header p { margin:0; color:var(--dim); flex:1; min-width:240px; }
+  main { display:grid; grid-template-columns:minmax(0,1fr) 330px; gap:16px; padding:16px 20px; max-width:1500px; margin:0 auto; }
+  @media (max-width:900px){ main{ grid-template-columns:1fr; } }
+  .stage { position:relative; background:#000; border:1px solid var(--line); border-radius:12px; min-height:420px; display:grid; place-items:center; overflow:hidden; }
+  .stage canvas { max-width:100%; max-height:74vh; display:block; }
+  .stage video.pip { position:absolute; right:12px; bottom:12px; width:18%; max-width:150px; border-radius:8px; border:1px solid var(--line); background:#000; }
+  .stage video.hidden { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+  .tag { position:absolute; left:12px; top:12px; padding:4px 10px; border-radius:99px; background:rgba(20,24,29,.85); border:1px solid var(--line); color:var(--dim); font-size:12px; }
+  .drop { outline:2px dashed var(--accent); outline-offset:-10px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:12px; }
+  .chips { display:flex; gap:6px; margin-left:auto; flex-wrap:wrap; }
+  .chip { padding:3px 9px; border-radius:99px; border:1px solid var(--line); color:var(--dim); font-size:12px; }
+  .chip.on { color:#0b0d10; background:var(--accent); border-color:var(--accent); }
+  button, .btn { font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px 13px; cursor:pointer; }
+  button:hover, .btn:hover { border-color:#3a4350; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  button.primary { background:var(--accent); color:#0b0d10; border-color:var(--accent); font-weight:600; }
+  button.rec.on { background:var(--hot); border-color:var(--hot); color:#fff; }
+  button.pick.on { border-color:var(--accent); color:var(--accent); }
+  aside { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px; align-self:start; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.09em; color:var(--dim); margin:16px 0 8px; }
+  aside h2:first-child { margin-top:0; }
+  label.row { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:7px 0; }
+  select, input[type=color] { font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:7px; padding:5px 7px; max-width:190px; }
+  input[type=color] { padding:1px 2px; width:44px; height:28px; }
+  input[type=range] { width:140px; accent-color:var(--accent); }
+  input[type=checkbox] { accent-color:var(--accent); width:16px; height:16px; }
+  .caption { margin-top:12px; min-height:44px; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--dim); }
+  .caption b { color:var(--text); font-weight:500; }
+  .note { color:var(--dim); font-size:12px; margin:6px 0 0; }
+  progress { width:100%; height:6px; accent-color:var(--accent); margin-top:10px; }
+  .builder { border:1px solid var(--line); border-radius:10px; padding:8px 10px; margin-top:8px; }
+  .swatches { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; text-align:center; font-size:11px; color:var(--dim); margin-bottom:6px; }
+  .gallery { max-width:1500px; margin:0 auto; padding:0 20px 28px; }
+  .gallery .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; }
+  .gallery figure { margin:0; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .gallery video { width:100%; display:block; background:#000; }
+  .gallery figcaption { padding:7px 10px; color:var(--dim); font-size:12px; }
+  .how { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-top:8px; }
+  .how div { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; color:var(--dim); }
+  .how b { color:var(--text); display:block; margin-bottom:4px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stickframe</h1>
+  <p>Turn a person on camera or in a video into a moving skeleton, then wrap a character around it. Runs in your browser; your video never leaves your computer.</p>
+  <a id="repoLink" href="https://github.com/GavinR-7/stickframe">Source on GitHub</a>
+</header>
+<main>
+  <section>
+    <div class="stage" id="stage">
+      <span class="tag" id="tag">Sample motion</span>
+      <canvas id="view" width="720" height="1280"></canvas>
+      <video id="src" class="hidden" playsinline></video>
+    </div>
+    <div class="bar">
+      <button class="primary" id="camBtn">Use my camera</button>
+      <label class="btn">Open a video<input type="file" id="file" accept="video/*,.json,application/json" hidden></label>
+      <span id="samples"></span>
+      <button id="playBtn">Pause</button>
+      <button id="recBtn" class="rec">Record</button>
+      <button id="convertBtn" disabled title="Plays the whole video once and saves the result">Convert whole video</button>
+      <button id="snapBtn">Save image</button>
+      <div class="chips"><span class="chip" id="cBody">body</span><span class="chip" id="cHands">hands</span><span class="chip" id="cFace">face</span><span class="chip" id="cFps">0 fps</span></div>
+    </div>
+    <progress id="prog" value="0" max="1"></progress>
+    <div class="caption" id="caption" hidden></div>
+    <p class="note" id="status">Playing a sample. Change the look on the right, or bring your own video.</p>
+  </section>
+
+  <aside>
+    <h2>Character</h2>
+    <label class="row">Wrap with <select id="character"></select></label>
+    <div class="builder" id="builder" hidden>
+      <div class="swatches">
+        <label><input type="color" data-c="skin"><br>skin</label><label><input type="color" data-c="top"><br>top</label>
+        <label><input type="color" data-c="bottom"><br>legs</label><label><input type="color" data-c="shoe"><br>shoes</label>
+        <label><input type="color" data-c="hair"><br>hair</label>
+      </div>
+      <label class="row">Hair <select data-c="hairStyle"><option value="short">Short</option><option value="curly">Curly</option><option value="spiky">Spiky</option><option value="long">Long</option><option value="patchy">Patchy</option><option value="none">None</option></select></label>
+      <label class="row">Face <select data-c="face"><option value="friendly">Friendly</option><option value="zombie">Undead</option><option value="troll">Tusked</option></select></label>
+      <label class="row">Extra <select data-c="accessory"><option value="none">None</option><option value="hat">Hat</option><option value="horns">Horns</option><option value="antenna">Antenna</option><option value="ears">Big ears</option><option value="pack">Backpack</option></select></label>
+      <label class="row">Sleeves <select data-c="sleeves"><option value="short">Short</option><option value="long">Long</option><option value="none">None</option></select></label>
+      <label class="row">Shorts <input type="checkbox" data-c="shorts"></label>
+      <label class="row">Build <input type="range" data-c="build" min="0.7" max="1.6" step="0.05"></label>
+      <label class="row">Head size <input type="range" data-c="head" min="0.8" max="1.5" step="0.05"></label>
+      <div class="bar" style="margin-top:6px"><button id="randBtn">Randomize</button><button id="saveChar">Save</button><label class="btn">Load<input type="file" id="loadChar" accept=".json" hidden></label></div>
+    </div>
+
+    <h2>Skeleton</h2>
+    <label class="row">Detail <select id="detail"></select></label>
+    <label class="row">Style <select id="style"></select></label>
+    <label class="row">Line width <input type="range" id="lineWidth" min="1" max="12" step="0.5" value="4"></label>
+    <label class="row">Dot size <input type="range" id="dotSize" min="0" max="12" step="0.5" value="5"></label>
+    <label class="row">Motion trails <input type="range" id="trails" min="0" max="0.92" step="0.02" value="0"></label>
+
+    <h2>Scene</h2>
+    <label class="row">Background <select id="background">
+      <option value="black">Black</option><option value="studio">Studio</option><option value="white">White</option><option value="green">Green screen</option>
+      <option value="blue">Blue screen</option><option value="custom">Custom color</option></select></label>
+    <label class="row" id="bgColorRow" hidden>Color <input type="color" id="bgColor" value="#101820"></label>
+    <label class="row">Draw over the original <input type="checkbox" id="showSource"></label>
+    <label class="row">Show original in corner <input type="checkbox" id="pip"></label>
+    <label class="row">Mirror <input type="checkbox" id="mirror"></label>
+
+    <h2>Tracking</h2>
+    <label class="row">Extra smoothing <input type="range" id="smoothing" min="0" max="0.85" step="0.05" value="0"></label>
+    <label class="row">Accuracy <select id="complexity"><option value="0">Fast</option><option value="1" selected>Balanced</option><option value="2">Most accurate</option></select></label>
+    <label class="row">Record microphone <input type="checkbox" id="mic" checked></label>
+    <label class="row">Live captions <input type="checkbox" id="stt"></label>
+    <p class="note" id="sttNote">Captions use the browser's speech recognition (Chrome, Edge), which sends microphone audio to the browser vendor.</p>
+
+    <h2>Export</h2>
+    <div class="bar" style="margin-top:0">
+      <button id="jsonBtn" disabled>Motion file</button>
+      <button id="srtBtn" disabled>Captions .srt</button>
+    </div>
+    <p class="note">A motion file holds every tracked point. Open it here later, or feed it to the command-line tool to re-render in any look.</p>
+  </aside>
+</main>
+
+<section class="gallery">
+  <h2>How it works</h2>
+  <div class="how">
+    <div><b>1. Track</b>A model running in your browser finds 33 body points, 21 points on each hand and the outline of the face in every frame.</div>
+    <div><b>2. Draw the skeleton</b>Those points become a rig: minimal, body and feet, or full detail with fingers and face.</div>
+    <div><b>3. Wrap a character</b>The same motion drives a cartoon body. Mouth and eyes follow yours. Build your own in the Character panel.</div>
+    <div><b>4. Take it further</b>Save the video or the motion file. The README explains how to use the skeleton video to drive AI video tools.</div>
+  </div>
+  <h2 id="examplesTitle" hidden>Made with Stickframe</h2>
+  <div class="grid" id="examples"></div>
+</section>
+<script src="render.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
