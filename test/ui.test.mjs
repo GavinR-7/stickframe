@@ -22,6 +22,12 @@ try {
   check("sample motion plays on load without the tracking model", (await colors()) > 1);
   for (const who of ["zombie", "troll", "robot", "bones", "astronaut", "custom"]) { await p.select("#character", who); await wait(400); check(`character draws: ${who}`, (await colors()) > 4); }
   await p.select("#character", "none");
+  await p.evaluate(() => { window.__kit = []; const o = URL.createObjectURL; URL.createObjectURL = (x) => { window.__kit.push({ size: x.size, type: x.type }); return o(x); }; });
+  await p.type("#aiWho", "a robot"); await p.click("#aiBtn");
+  await p.waitForFunction(() => window.__kit.length >= 2, { timeout: 90000 }).catch(() => {});
+  const kit = await p.evaluate(() => window.__kit);
+  check("AI kit: skeleton clip saved", kit.some((d) => d.type.startsWith("video/") && d.size > 20000));
+  check("AI kit: prompt saved", kit.some((d) => d.type === "text/plain" && d.size > 300));
   for (const d of ["rig", "body", "full"]) { await p.select("#detail", d); await wait(300); check(`skeleton detail draws: ${d}`, (await colors()) > 1); }
   await (await p.$("#file")).uploadFile(clip);
   await p.waitForFunction(() => document.getElementById("status").textContent.startsWith("Playing ") && document.getElementById("view").width !== 0, { timeout: 180000 });

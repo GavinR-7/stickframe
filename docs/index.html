@@ -127,6 +127,16 @@
     <label class="row">Live captions <input type="checkbox" id="stt"></label>
     <p class="note" id="sttNote">Captions use the browser's speech recognition (Chrome, Edge), which sends microphone audio to the browser vendor.</p>
 
+    <h2>AI video kit</h2>
+    <p class="note" style="margin-top:0">For a realistic character, hand this motion to an AI video tool you are signed in to (tested with Gemini). You get a clean skeleton video and a ready prompt.</p>
+    <textarea id="aiWho" rows="3" placeholder="Describe the character, e.g. a hazmat scientist in a weathered yellow suit with a respirator, dark studio background" style="width:100%;font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px;resize:vertical"></textarea>
+    <div class="bar" style="margin-top:8px"><button id="aiBtn">Make AI video kit</button></div>
+    <ol class="note" id="aiSteps" hidden style="padding-left:18px">
+      <li>Open your AI video tool and attach the skeleton video that just downloaded.</li>
+      <li>Optional: attach one picture of your character, alone, on a plain background.</li>
+      <li>Paste the prompt from the text file and generate.</li>
+    </ol>
+
     <h2>Export</h2>
     <div class="bar" style="margin-top:0">
       <button id="jsonBtn" disabled>Motion file</button>
@@ -142,7 +152,7 @@
     <div><b>1. Track</b>A model running in your browser finds 33 body points, 21 points on each hand and the outline of the face in every frame.</div>
     <div><b>2. Draw the skeleton</b>Those points become a rig: minimal, body and feet, or full detail with fingers and face.</div>
     <div><b>3. Wrap a character</b>The same motion drives a cartoon body. Mouth and eyes follow yours. Build your own in the Character panel.</div>
-    <div><b>4. Take it further</b>Save the video or the motion file. The README explains how to use the skeleton video to drive AI video tools.</div>
+    <div><b>4. Take it further</b>Save the video or the motion file, or make an AI video kit: a skeleton clip and a prompt that an AI video tool turns into a realistic character.</div>
   </div>
   <h2 id="examplesTitle" hidden>Made with Stickframe</h2>
   <div class="grid" id="examples"></div>

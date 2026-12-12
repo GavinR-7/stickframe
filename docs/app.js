@@ -204,6 +204,50 @@
       faceIds: Stickframe.getFaceIds(), records: log.map((r) => Object.assign({}, r, { t: +(r.t - t0).toFixed(3) })) })], { type: "application/json" }), `stickframe-motion-${stamp()}.json`);
   });
 
+  /* ---------- AI video kit: a clean skeleton clip plus a prompt for an AI video tool ---------- */
+  function aiPrompt(who, seconds) {
+    const subject = who.trim() || "[describe your character here]";
+    return [
+      "Use the attached skeleton video as the exact motion reference.",
+      "",
+      `Generate a ${Math.round(seconds)}-second video in which this character performs exactly the movements in the skeleton video: ${subject}`,
+      "",
+      "Rules:",
+      "- Match the skeleton's timing and body positions throughout: arms, legs, hands, head, turns and steps.",
+      "- When the skeleton turns away from the camera, the character turns away too.",
+      "- One character only, full body in frame, in the same position and at the same size as the skeleton.",
+      "- Locked-off camera. No cuts, zooms or camera movement. No extra movements the skeleton does not make.",
+      "- If I attached a picture of the character, match its design exactly.",
+      "- Keep the character's look consistent from the first frame to the last.",
+      "",
+      "Made with Stickframe: https://github.com/GavinR-7/stickframe",
+    ].join("\n");
+  }
+  $("aiBtn").addEventListener("click", async () => {
+    const recs = mode === "sample" && motion ? motion.records : log;
+    if (!recs || recs.length < 10) { status("Play a sample or track a video first, then make the kit."); return; }
+    const t0 = recs[0].t, dur = recs[recs.length - 1].t - t0, ids = mode === "sample" && motion ? motion.faceIds : Stickframe.getFaceIds();
+    const c = document.createElement("canvas"); c.width = view.width; c.height = view.height; const cx = c.getContext("2d"), st = {};
+    const look = { style: "classic", detail: "full", character: "none", background: "black", lineWidth: 5, dotSize: 5 };
+    const type = ["video/mp4;codecs=avc1.640028", "video/webm;codecs=vp9", "video/webm"].find((t) => MediaRecorder.isTypeSupported(t));
+    const rec = new MediaRecorder(c.captureStream(30), { mimeType: type, videoBitsPerSecond: 5_000_000 }), parts = [];
+    rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+    const done = new Promise((r) => { rec.onstop = r; });
+    $("aiBtn").disabled = true; Stickframe.draw(cx, Stickframe.fromRecord(recs[0], ids), look, st, null); rec.start(250);
+    const began = performance.now(); let i = 0;
+    await new Promise((finish) => { const step = () => {
+      const t = (performance.now() - began) / 1000;
+      while (i < recs.length - 1 && recs[i + 1].t - t0 <= t) i++;
+      Stickframe.draw(cx, Stickframe.fromRecord(recs[i], ids), look, st, null);
+      status(`Making the skeleton clip… ${Math.min(100, Math.round((t / dur) * 100))}%`);
+      if (t >= dur) finish(); else requestAnimationFrame(step);
+    }; step(); });
+    rec.stop(); await done;
+    download(new Blob(parts, { type }), `stickframe-skeleton-for-ai.${type.startsWith("video/mp4") ? "mp4" : "webm"}`);
+    setTimeout(() => download(new Blob([aiPrompt($("aiWho").value, dur)], { type: "text/plain" }), "stickframe-ai-prompt.txt"), 600);
+    $("aiBtn").disabled = false; $("aiSteps").hidden = false; status("Kit saved: a skeleton video and a prompt. Follow the three steps under the button.");
+  });
+
   /* ---------- live captions ---------- */
   const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Speech) { $("stt").disabled = true; $("sttNote").textContent = "This browser has no built-in speech recognition. Use Chrome or Edge for live captions."; }

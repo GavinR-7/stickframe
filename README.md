@@ -9,6 +9,7 @@ Turn any video of a person into a moving skeleton, then wrap a character around 
 - **Build your own character**: colors, hair, face, build, extras. Save it as a small file and share it.
 - **Live or from a file**: webcam in real time, or any video you open or drop in.
 - **Exports**: video with sound, still image, live captions, and a motion file holding every tracked point.
+- **AI video kit**: one click gives you a skeleton clip and a prompt that an AI video tool (tested with Gemini) turns into a realistic character doing your moves.
 - **Command-line tool**: processes every frame exactly and re-renders saved motion in any look in seconds.
 
 Free and open source (MIT). No account, no API key, no upload.
@@ -72,9 +73,11 @@ Tracking speed depends on your graphics hardware. Without a GPU, expect roughly 
 
 ## Going further with AI video tools
 
-Stickframe itself needs no AI account. If you want a photorealistic or fully animated character instead of the built-in cartoon ones, you hand the motion to an AI video tool that you sign in to yourself. Two routes work today:
+Stickframe itself needs no AI account. If you want a photorealistic or fully animated character instead of the built-in cartoon ones, you hand the motion to an AI video tool that you sign in to yourself. Three ways to do it:
 
-**Route 1: motion transfer (easiest).** Several commercial video tools have a feature usually called motion control, motion transfer or performance capture. You give it your original video plus one picture of the character, and it moves the character the way you moved. For these you upload your original clip, not the skeleton. Use Stickframe first to check the performance reads clearly: if the skeleton looks right, the motion will transfer well.
+**The quick way: the AI video kit.** In the web app, describe your character under **AI video kit** and click **Make AI video kit**. You get a clean white-on-black skeleton video and a text file with a ready prompt. Attach the video (and, if you have one, a single picture of your character alone on a plain background) to an AI video tool, paste the prompt, and generate. This was tested by hand with Gemini: a 10-second skeleton clip plus a character picture came back as a realistic character performing the same moves. It followed the arms, steps and most turns; it is not frame-exact, and results vary from run to run. You need your own account with the AI tool, and its usage limits and costs apply.
+
+**Route 1: motion transfer.** Several commercial video tools have a feature usually called motion control, motion transfer or performance capture. You give it your original video plus one picture of the character, and it moves the character the way you moved. For these you upload your original clip, not the skeleton. Use Stickframe first to check the performance reads clearly: if the skeleton looks right, the motion will transfer well.
 
 **Route 2: pose-guided generation (most control).** Open-source video models can be steered by a pose video. Export one from Stickframe with `--style rainbow --detail full --bg black`: a colored skeleton on black, the format pose-control tools expect. Feed it to a pose-controlled workflow (for example ComfyUI with an OpenPose or DWPose control step) together with a reference image of your character. This needs a strong graphics card or a rented cloud GPU.
 
